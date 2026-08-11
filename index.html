@@ -73,6 +73,33 @@
     color: var(--text);
   }
 
+  code {
+    font-size: 0.9em;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin: 0 0 12px;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  th {
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
   footer {
     margin-top: 32px;
     padding-top: 16px;
@@ -89,67 +116,156 @@
 <body>
   <main>
     <h1>QuoteSnap — Privacy Policy</h1>
-    <p class="meta">Last updated: August 10, 2026</p>
+    <p class="meta">Last updated: August 11, 2026</p>
 
     <p>
       QuoteSnap is a Chrome extension developed and published by <strong>Brisa Digital</strong>.
-      This page explains what data QuoteSnap processes and how it is handled.
+      This page explains what data QuoteSnap processes, what a small backend service processes
+      on QuoteSnap's behalf, and how each is handled.
     </p>
 
-    <h2>What QuoteSnap processes</h2>
-    <p>
-      QuoteSnap only processes text that the user explicitly selects on a webpage and chooses
-      to send to the extension through the right-click context menu. No other page content,
-      browsing activity, or personal information is accessed.
-    </p>
-
-    <h2>How the selected text is handled</h2>
+    <h2>Selected customer text</h2>
     <ul>
+      <li>QuoteSnap only processes text that the user explicitly selects on a webpage and sends
+        to the extension through the right-click context menu. No other page content, browsing
+        activity, or personal information is accessed.</li>
       <li>The selected text is temporarily held in <code>chrome.storage.session</code>, a
         storage area that is cleared automatically when the browser session ends.</li>
-      <li>The text is processed locally on the user's device using Chrome's built-in
-        on-device AI (the Prompt API), which runs entirely within the browser.</li>
-      <li>QuoteSnap does not send the selected text, or any part of it, to Brisa Digital's
-        servers or to any third party.</li>
-      <li>QuoteSnap does not use external or cloud-based AI APIs of any kind. All
-        interpretation happens on-device.</li>
+      <li>The text is interpreted locally on the user's device using Chrome's built-in on-device
+        AI (the Prompt API), which runs entirely within the browser.</li>
+      <li>Selected customer text is never sent to QuoteSnap's backend, to Vercel, to Upstash, to
+        Stripe, or to any external or cloud-based AI API. It stays on the user's device.</li>
+      <li>The resulting quote — item descriptions, quantities, unit prices, subtotals, and the
+        total — is calculated and formatted entirely on the user's device using local, non-AI
+        logic. Copying a quote to the clipboard and generating a PDF are also performed entirely
+        locally in the browser. None of this leaves the device unless the user independently
+        copies, downloads, or shares it themselves.</li>
     </ul>
 
-    <h2>Quote data — prices and totals</h2>
+    <h2>Installation identifier &amp; free-usage tracking</h2>
+    <ul>
+      <li>On first use, QuoteSnap generates a random, anonymous per-install identifier and
+        stores it locally in <code>chrome.storage.local</code>. It is not derived from any
+        personal information and does not require signing in.</li>
+      <li>This identifier is sent to QuoteSnap's backend only to check and enforce the free
+        monthly usage allowance (5 successful AI interpretations per calendar month) and, if
+        applicable, to check Pro subscription entitlement. It is never sent together with
+        selected customer text.</li>
+      <li>The backend stores a count of successful interpretations for the current calendar
+        month, keyed to the install identifier. This monthly record expires automatically
+        roughly 40 days after it was last updated (an automatic technical expiration on the
+        storage record, covering the calendar month plus a safety buffer) — it is not manually
+        deleted and does not require any action from the user.</li>
+      <li>Signing in with Google is <strong>not</strong> required to use the 5 free monthly
+        interpretations.</li>
+    </ul>
+
+    <h2>Google authentication (optional)</h2>
+    <ul>
+      <li>Google sign-in is optional and is used only to associate an install with an account,
+        so that a Pro subscription can be restored on another device or browser profile by
+        signing in with the same Google account.</li>
+      <li>When a user signs in, QuoteSnap's backend verifies the Google access token directly
+        with Google and receives the user's Google account ID (sub), email address, name, and
+        profile picture URL. These four fields are stored, linked to the install identifier, so
+        the account can be recognized on future sign-ins.</li>
+      <li>The Google access token itself is used only for that one verification request to
+        Google and is not stored by QuoteSnap's backend afterward.</li>
+      <li>Signing out clears the signed-in state in the extension; it does not affect the free
+        monthly allowance, which is tracked independently of Google sign-in.</li>
+    </ul>
+
+    <h2>Pro subscription &amp; billing</h2>
+    <ul>
+      <li>QuoteSnap offers an optional Pro subscription for unlimited interpretations. Starting
+        checkout opens Stripe's own hosted Checkout page in a new browser tab.</li>
+      <li>Payment card details are entered directly into Stripe Checkout and are processed by
+        Stripe. QuoteSnap does not receive, transmit, or store card numbers, CVC codes, or any
+        other payment card credentials.</li>
+      <li>After a successful subscription event, QuoteSnap's backend stores only the Stripe
+        customer ID, subscription ID, and current subscription status (for example "active",
+        "trialing", or "canceled"), linked to the install identifier (and, if signed in, to the
+        Google account) so the correct plan can be recognized. No pricing, invoice, or payment
+        method details are stored.</li>
+      <li>An active or trialing subscription unlocks unlimited interpretations; a canceled,
+        expired, or otherwise inactive subscription returns the install to the free plan. The
+        free plan's monthly usage count is preserved as-is when switching between plans in
+        either direction — it is never reset or erased by a plan change.</li>
+    </ul>
+
+    <h2>Service providers QuoteSnap relies on</h2>
+    <p>To provide sign-in, the free/Pro allowance, and billing, QuoteSnap's backend uses:</p>
+    <table>
+      <tr><th>Provider</th><th>Role</th></tr>
+      <tr><td>Google</td><td>Verifies sign-in and supplies basic profile information when a
+        user chooses to sign in.</td></tr>
+      <tr><td>Stripe</td><td>Hosts Checkout and processes subscription payments; holds all
+        payment card data.</td></tr>
+      <tr><td>Vercel</td><td>Hosts QuoteSnap's backend functions (the small set of API
+        endpoints described on this page).</td></tr>
+      <tr><td>Upstash (Redis)</td><td>Stores the limited account-link, free-usage, and
+        subscription-status records described above.</td></tr>
+    </table>
     <p>
-      Item descriptions, quantities, unit prices, subtotals, and the total are calculated and
-      formatted entirely on the user's device using local, non-AI logic. Copying a quote to
-      the clipboard and generating a PDF are also performed entirely locally in the browser.
+      No other third parties are used, and selected customer text is never shared with any of
+      these providers.
     </p>
 
     <h2>What QuoteSnap does not do</h2>
     <ul>
-      <li>Does not sell or share user data with anyone.</li>
-      <li>Does not use analytics, advertising, or tracking technologies.</li>
-      <li>Does not use cookies.</li>
-      <li>Does not require or use accounts or authentication.</li>
-      <li>Does not collect browsing history.</li>
-      <li>Does not permanently store selected customer messages — data held in
-        <code>chrome.storage.session</code> is temporary and cleared when the browser
-        session ends.</li>
+      <li>Does not sell user data to anyone.</li>
+      <li>Does not use advertising or behavioral profiling.</li>
+      <li>Does not use analytics or tracking technologies, and does not use cookies.</li>
+      <li>Does not collect browsing history. QuoteSnap only acts on text a user explicitly
+        selects and sends to it — it never reads page content in the background.</li>
+      <li>Does not permanently store selected customer messages — text held in
+        <code>chrome.storage.session</code> is temporary and cleared when the browser session
+        ends.</li>
     </ul>
 
     <h2>Purpose of data use</h2>
     <p>
-      Any data processed by QuoteSnap is used solely to provide the quote-generation
-      functionality the user directly requests: turning selected text into an editable
-      quote with items, quantities, prices, and a total.
+      Any data described on this page is used solely to: verify identity when a user chooses to
+      sign in with Google; enforce the free monthly usage allowance; activate, restore, or
+      manage Pro subscription status; and otherwise operate the QuoteSnap service the user
+      directly requests. It is not used for advertising, analytics, or any purpose unrelated to
+      providing QuoteSnap's quote-generation features.
     </p>
 
-    <h2>Your control over data</h2>
+    <h2>Limited Use</h2>
     <p>
-      Because QuoteSnap does not persist data outside the current browser session and does
-      not transmit data anywhere, users can stop all processing at any time simply by
-      removing the extension from Chrome.
+      The use of information received from Google APIs will adhere to the Chrome Web Store User
+      Data Policy, including the Limited Use requirements.
     </p>
+
+    <h2>Security</h2>
+    <p>
+      Communication between the extension and QuoteSnap's backend, and between the backend and
+      Google, Stripe, and Upstash, uses HTTPS. Beyond that, QuoteSnap relies on the security
+      measures published by its infrastructure providers (Vercel, Upstash, Stripe, Google) and
+      does not make additional claims about their internal encryption-at-rest mechanisms.
+    </p>
+
+    <h2>Retention &amp; your control over data</h2>
+    <ul>
+      <li>Locally on your device: the install identifier and any cached sign-in/usage display
+        state are stored in <code>chrome.storage.local</code>, and selected text is stored
+        temporarily in <code>chrome.storage.session</code>. Both are removed automatically when
+        you uninstall the extension or clear the browser's extension storage.</li>
+      <li>On the server: the monthly free-usage record expires automatically after roughly 40
+        days, as described above.</li>
+      <li>On the server: account-link, Google profile, and Pro subscription/billing-status
+        records do <strong>not</strong> currently expire automatically and are not deleted
+        simply by uninstalling the extension, since they are not tied to the local browser
+        storage that uninstalling clears. If you would like these records deleted, contact
+        Brisa Digital to request removal.</li>
+      <li>Canceling a Pro subscription (via Stripe or by contacting Brisa Digital) stops future
+        billing; the historical subscription status record is retained as described above unless
+        you separately request its deletion.</li>
+    </ul>
 
     <footer>
-      Brisa Digital — QuoteSnap Privacy Policy — Last updated: August 10, 2026
+      Brisa Digital — QuoteSnap Privacy Policy — Last updated: August 11, 2026
     </footer>
   </main>
 </body>
